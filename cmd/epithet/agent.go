@@ -284,9 +284,14 @@ func resolveLoginMethod(configured string, getenv func(string) string) (method o
 		return oidc.LoginBrowser, false
 	default: // Kong restricts this field to auto, browser, or device.
 		// Rex sessions can move between local and remote viewers, so always
-		// use device login there regardless of the current connection.
-		if getenv("SSH_CONNECTION") != "" || getenv("SSH_TTY") != "" || getenv("REX_SESSION") != "" {
-			return oidc.LoginDevice, true
+		// use device login there regardless of the current connection. Rex
+		// sets REX_BLOCK in every terminal it opens. REX_SERVER and
+		// REX_SESSION are defaults for the rex CLI that users may export
+		// anywhere, so they do not identify a Rex terminal.
+		for _, name := range []string{"SSH_CONNECTION", "SSH_TTY", "REX_BLOCK"} {
+			if getenv(name) != "" {
+				return oidc.LoginDevice, true
+			}
 		}
 		return oidc.LoginBrowser, false
 	}
